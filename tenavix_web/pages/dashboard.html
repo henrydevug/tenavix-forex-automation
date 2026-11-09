@@ -81,6 +81,18 @@
         </div>
       </section>
 
+      <section id="ea-setup" class="card" style="margin-bottom:1.25rem">
+        <h2 style="margin-top:0;font-size:1.1rem">MT5 EA setup (DEMO)</h2>
+        <ol class="muted" style="padding-left:1.2rem">
+          <li>Copy <span class="mono">mt5/Experts/TenavixEA.mq5</span> and <span class="mono">mt5/Include/Tenavix/</span> into your MetaTrader 5 data folder.</li>
+          <li>Compile in MetaEditor (F7). Resolve any errors before attaching.</li>
+          <li>Open a <strong>DEMO</strong> chart. Set inputs: license key from the table above, backend URL (e.g. <span class="mono">http://localhost:8080</span>).</li>
+          <li>Allow WebRequest for your backend host in MT5 options.</li>
+          <li>Risk limits and emergency stop are enforced <strong>locally</strong> in the EA — they must not be bypassed.</li>
+        </ol>
+        <div class="disclaimer">Live trading remains disabled pending formal authorization. Never use real money during validation.</div>
+      </section>
+
       <section id="settings" class="card">
         <h2 style="margin-top:0;font-size:1.1rem">Risk &amp; emergency controls</h2>
         <p class="muted">
