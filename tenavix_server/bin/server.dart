@@ -14,16 +14,18 @@ import 'package:tenavix_server/src/database/postgres_connection.dart';
 import 'package:tenavix_server/src/database/postgres_user_repository.dart';
 import 'package:tenavix_server/src/database/postgres_account_repository.dart';
 import 'package:tenavix_server/src/database/postgres_audit_repository.dart';
+import 'package:tenavix_server/src/database/postgres_ea_sync_service.dart';
 
-/// Local development HTTP entrypoint with CORS for the tenavix_web client.
 Future<void> main(List<String> args) async {
   final jwtSecret = Platform.environment['TENAVIX_JWT_SECRET'];
+
   if (jwtSecret == null || jwtSecret.length < 32) {
     stderr.writeln('TENAVIX_JWT_SECRET must be set (min 32 characters).');
     exit(1);
   }
 
   final pool = PostgresPool.fromEnvironment();
+
   final userRepo = PostgresUserRepository(pool);
   final refreshRepo = PostgresRefreshTokenRepository(pool);
   final accountRepo = PostgresTradingAccountRepository(pool);
@@ -42,17 +44,20 @@ Future<void> main(List<String> args) async {
     tokenService: tokenService,
     audit: audit,
   );
+
   final accounts = AccountService(
     accounts: accountRepo,
     licenses: licenseRepo,
     subscriptions: subRepo,
     audit: audit,
   );
+
   final subscriptions = SubscriptionService(
     subscriptions: subRepo,
     accounts: accountRepo,
     audit: audit,
   );
+
   final admin = AdminService(
     users: userRepo,
     postgresUsers: userRepo,
@@ -67,6 +72,7 @@ Future<void> main(List<String> args) async {
     admin: admin,
     tokenService: tokenService,
     users: userRepo,
+    eaSync: PostgresEASyncService(pool),
   );
 
   final handler = const Pipeline()
@@ -75,7 +81,13 @@ Future<void> main(List<String> args) async {
       .addHandler(api.router.call);
 
   final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
-  final server = await shelf_io.serve(handler, InternetAddress.anyIPv4, port);
+
+  final server = await shelf_io.serve(
+    handler,
+    InternetAddress.anyIPv4,
+    port,
+  );
+
   stdout.writeln(
     'Tenavix API listening on http://${server.address.host}:$port',
   );
@@ -88,13 +100,18 @@ Middleware _cors() {
     'Access-Control-Allow-Headers':
         'Origin, Content-Type, Authorization, Accept',
   };
+
   return (Handler inner) {
     return (Request request) async {
       if (request.method == 'OPTIONS') {
         return Response.ok('', headers: headers);
       }
+
       final response = await inner(request);
-      return response.change(headers: {...response.headers, ...headers});
+
+      return response.change(
+        headers: {...response.headers, ...headers},
+      );
     };
   };
 }

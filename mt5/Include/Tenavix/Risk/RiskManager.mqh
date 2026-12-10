@@ -3,7 +3,6 @@
 //| Never bypass. Backend failure must NOT disable this module.        |
 //+------------------------------------------------------------------+
 #property copyright "Tenavix"
-#property strict
 
 #ifndef TENAVIX_RISK_MANAGER_MQH
 #define TENAVIX_RISK_MANAGER_MQH

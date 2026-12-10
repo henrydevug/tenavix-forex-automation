@@ -46,5 +46,6 @@ class TradingAccount extends Equatable {
       };
 
   @override
-  List<Object?> get props => [id, userId, brokerAccountNumber, environment, status];
+  List<Object?> get props =>
+      [id, userId, brokerAccountNumber, environment, status];
 }

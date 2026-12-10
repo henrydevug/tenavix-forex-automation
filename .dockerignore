@@ -1,0 +1,10 @@
+.git
+.github
+.vscode
+.idea
+**/.dart_tool
+**/build
+**/.env
+**/*.log
+Tenavix-Source.zip
+tenavix-working.patch

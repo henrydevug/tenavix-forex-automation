@@ -3,7 +3,6 @@
 //| DEMO/SIMULATION only for Sprint 3                                  |
 //+------------------------------------------------------------------+
 #property copyright "Tenavix"
-#property strict
 
 #ifndef TENAVIX_TYPES_MQH
 #define TENAVIX_TYPES_MQH

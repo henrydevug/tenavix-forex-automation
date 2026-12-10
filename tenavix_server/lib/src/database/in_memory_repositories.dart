@@ -124,7 +124,8 @@ class InMemoryAuditRepository implements AuditRepository {
   }
 
   @override
-  Future<List<AuditEvent>> listRecent({int limit = 50, String? actorUserId}) async {
+  Future<List<AuditEvent>> listRecent(
+      {int limit = 50, String? actorUserId}) async {
     var list = events.reversed.toList();
     if (actorUserId != null) {
       list = list.where((e) => e.actorUserId == actorUserId).toList();

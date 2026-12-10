@@ -24,7 +24,8 @@ void main() {
       users: users,
       refreshTokens: tokens,
       passwordHasher: PasswordHasher(),
-      tokenService: TokenService(jwtSecret: 'test-secret-key-at-least-32-chars!!'),
+      tokenService:
+          TokenService(jwtSecret: 'test-secret-key-at-least-32-chars!!'),
       audit: audit,
     );
     admin = AdminService(
@@ -48,7 +49,8 @@ void main() {
   test('TRADER cannot list users or audit', () async {
     final trader = await registerTrader('t-dir@example.com');
     expect(() => admin.listUsers(caller: trader), throwsA(isA<AppException>()));
-    expect(() => admin.listAuditEvents(caller: trader), throwsA(isA<AppException>()));
+    expect(() => admin.listAuditEvents(caller: trader),
+        throwsA(isA<AppException>()));
   });
 
   test('ADMIN can list users and audit events', () async {
@@ -61,7 +63,8 @@ void main() {
     for (final u in page.users) {
       expect(u.toPublicJson().containsKey('passwordHash'), isFalse);
     }
-    await admin.suspendUser(caller: a, targetUserId: page.users.first.id, reason: 'test');
+    await admin.suspendUser(
+        caller: a, targetUserId: page.users.first.id, reason: 'test');
     final events = await admin.listAuditEvents(caller: a, limit: 20);
     expect(events.any((e) => e.action == 'admin.user.suspend'), isTrue);
   });

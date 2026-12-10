@@ -40,7 +40,8 @@ class SubscriptionService {
       resourceOwnerId: account.userId,
     );
 
-    final existing = await subscriptions.findActiveByAccountId(tradingAccountId);
+    final existing =
+        await subscriptions.findActiveByAccountId(tradingAccountId);
     if (existing != null && existing.isActive) {
       throw const AppException(
         code: ErrorCodes.conflict,

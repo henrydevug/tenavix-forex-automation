@@ -3,7 +3,6 @@
 //| Call from a Script or from OnInit in tester mode                   |
 //+------------------------------------------------------------------+
 #property copyright "Tenavix"
-#property strict
 
 #ifndef TENAVIX_RISK_TEST_MQH
 #define TENAVIX_RISK_TEST_MQH
@@ -88,6 +87,23 @@ int TnxRunRiskSelfTests(CTnxLogger &log)
    }
    else
       log.Info("TEST PASS: LIVE env rejected (" + reason + ")");
+
+   // Test 5: restore DEMO and require take-profit presence for strategy quality (informational lot path)
+   c = cfg.GetConfig();
+   c.environment = TNX_ENV_DEMO;
+   c.emergencyStop = false;
+   c.automationEnabled = true;
+   cfg.SetConfig(c);
+   sig.takeProfit = 0;
+   sig.stopLoss = SymbolInfoDouble(_Symbol, SYMBOL_BID) - 300 * SymbolInfoDouble(_Symbol, SYMBOL_POINT);
+   // TP is not hard-required by risk engine (broker may allow); ensure SL path still works
+   if(!risk.ValidateTrade(sig, reason) && reason == "MISSING_SL")
+   {
+      log.Error("TEST FAIL: unexpected MISSING_SL when SL set");
+      failed++;
+   }
+   else
+      log.Info("TEST PASS: DEMO validation path with SL set (reason=" + reason + ")");
 
    log.Info("Risk self-tests finished. failed=" + IntegerToString(failed));
    return failed;

@@ -158,7 +158,8 @@ class AuthService {
     }
 
     final roles = await users.getRoleNames(user.id);
-    final withRoles = user.copyWith(roles: roles, lastLoginAt: DateTime.now().toUtc());
+    final withRoles =
+        user.copyWith(roles: roles, lastLoginAt: DateTime.now().toUtc());
     await users.update(withRoles);
 
     await audit.record(

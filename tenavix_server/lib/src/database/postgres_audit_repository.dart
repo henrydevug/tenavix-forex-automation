@@ -33,7 +33,8 @@ class PostgresAuditRepository implements AuditRepository {
   }
 
   @override
-  Future<List<AuditEvent>> listRecent({int limit = 50, String? actorUserId}) async {
+  Future<List<AuditEvent>> listRecent(
+      {int limit = 50, String? actorUserId}) async {
     final conn = await pool.connection;
     final Result result;
     if (actorUserId != null) {
@@ -62,7 +63,9 @@ class PostgresAuditRepository implements AuditRepository {
         action: r[2] as String,
         resourceType: r[3] as String?,
         resourceId: r[4] as String?,
-        outcome: (r[5] as String) == 'success' ? AuditOutcome.success : AuditOutcome.failure,
+        outcome: (r[5] as String) == 'success'
+            ? AuditOutcome.success
+            : AuditOutcome.failure,
         details: r[6] is Map ? Map<String, dynamic>.from(r[6] as Map) : null,
         ipAddress: r[7] as String?,
         userAgent: r[8] as String?,

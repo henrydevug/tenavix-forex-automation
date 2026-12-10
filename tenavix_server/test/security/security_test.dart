@@ -126,8 +126,10 @@ void main() {
     });
 
     test('cross-account access is rejected', () async {
-      final u1 = await auth.register(email: 'c1@example.com', password: 'securePass123!');
-      final u2 = await auth.register(email: 'c2@example.com', password: 'securePass123!');
+      final u1 = await auth.register(
+          email: 'c1@example.com', password: 'securePass123!');
+      final u2 = await auth.register(
+          email: 'c2@example.com', password: 'securePass123!');
       final acc = await accounts.registerAccount(
         caller: u1.user,
         brokerAccountNumber: '777',
@@ -139,10 +141,13 @@ void main() {
     });
 
     test('TRADER cannot suspend users', () async {
-      final trader = await auth.register(email: 't3@example.com', password: 'securePass123!');
-      final other = await auth.register(email: 'o3@example.com', password: 'securePass123!');
+      final trader = await auth.register(
+          email: 't3@example.com', password: 'securePass123!');
+      final other = await auth.register(
+          email: 'o3@example.com', password: 'securePass123!');
       expect(
-        () => admin.suspendUser(caller: trader.user, targetUserId: other.user.id),
+        () =>
+            admin.suspendUser(caller: trader.user, targetUserId: other.user.id),
         throwsA(isA<AppException>().having((e) => e.statusCode, 's', 403)),
       );
     });
@@ -150,7 +155,8 @@ void main() {
 
   group('Security: License validation is independent of user JWT', () {
     test('license validation works with key + account number only', () async {
-      final reg = await auth.register(email: 'lic2@example.com', password: 'securePass123!');
+      final reg = await auth.register(
+          email: 'lic2@example.com', password: 'securePass123!');
       final acc = await accounts.registerAccount(
         caller: reg.user,
         brokerAccountNumber: '88888',
@@ -168,7 +174,8 @@ void main() {
     });
 
     test('wrong account number fails validation', () async {
-      final reg = await auth.register(email: 'lic3@example.com', password: 'securePass123!');
+      final reg = await auth.register(
+          email: 'lic3@example.com', password: 'securePass123!');
       final acc = await accounts.registerAccount(
         caller: reg.user,
         brokerAccountNumber: '99999',
@@ -184,8 +191,10 @@ void main() {
   });
 
   group('Subscription activation enables license validity', () {
-    test('after activation, validateLicense reports subscriptionActive true', () async {
-      final reg = await auth.register(email: 'sub1@example.com', password: 'securePass123!');
+    test('after activation, validateLicense reports subscriptionActive true',
+        () async {
+      final reg = await auth.register(
+          email: 'sub1@example.com', password: 'securePass123!');
       final acc = await accounts.registerAccount(
         caller: reg.user,
         brokerAccountNumber: '10001',

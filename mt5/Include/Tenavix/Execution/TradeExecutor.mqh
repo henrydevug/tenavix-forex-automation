@@ -2,7 +2,6 @@
 //| TradeExecutor.mqh - Order execution with SL/TP and duplicate guard |
 //+------------------------------------------------------------------+
 #property copyright "Tenavix"
-#property strict
 
 #ifndef TENAVIX_TRADE_EXECUTOR_MQH
 #define TENAVIX_TRADE_EXECUTOR_MQH

@@ -18,7 +18,8 @@ void main() {
     auditRepo = InMemoryAuditRepository();
     final audit = AuditService(auditRepo);
     final hasher = PasswordHasher();
-    final tokenService = TokenService(jwtSecret: 'test-secret-key-at-least-32-chars!!');
+    final tokenService =
+        TokenService(jwtSecret: 'test-secret-key-at-least-32-chars!!');
     auth = AuthService(
       users: users,
       refreshTokens: tokens,
@@ -47,7 +48,8 @@ void main() {
     test('rejects duplicate email', () async {
       await auth.register(email: 'dup@example.com', password: 'securePass123!');
       expect(
-        () => auth.register(email: 'dup@example.com', password: 'securePass123!'),
+        () =>
+            auth.register(email: 'dup@example.com', password: 'securePass123!'),
         throwsA(isA<AppException>().having((e) => e.statusCode, 'status', 409)),
       );
     });
@@ -55,14 +57,16 @@ void main() {
     test('rejects short password', () async {
       expect(
         () => auth.register(email: 'a@b.com', password: 'short'),
-        throwsA(isA<AppException>().having((e) => e.code, 'code', ErrorCodes.validation)),
+        throwsA(isA<AppException>()
+            .having((e) => e.code, 'code', ErrorCodes.validation)),
       );
     });
   });
 
   group('Login', () {
     test('successful login returns tokens', () async {
-      await auth.register(email: 'login@example.com', password: 'securePass123!');
+      await auth.register(
+          email: 'login@example.com', password: 'securePass123!');
       final result = await auth.login(
         email: 'login@example.com',
         password: 'securePass123!',
@@ -72,7 +76,8 @@ void main() {
     });
 
     test('rejects wrong password', () async {
-      await auth.register(email: 'wrong@example.com', password: 'securePass123!');
+      await auth.register(
+          email: 'wrong@example.com', password: 'securePass123!');
       expect(
         () => auth.login(email: 'wrong@example.com', password: 'wrongpassword'),
         throwsA(isA<AppException>().having((e) => e.statusCode, 'status', 401)),

@@ -3,7 +3,6 @@
 //| NOT a profit guarantee. For validation of the pipeline only.       |
 //+------------------------------------------------------------------+
 #property copyright "Tenavix"
-#property strict
 
 #ifndef TENAVIX_MA_CROSSOVER_MQH
 #define TENAVIX_MA_CROSSOVER_MQH

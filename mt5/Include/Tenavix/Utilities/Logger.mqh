@@ -2,7 +2,6 @@
 //| Logger.mqh - Structured operational logging for Tenavix EA         |
 //+------------------------------------------------------------------+
 #property copyright "Tenavix"
-#property strict
 
 #ifndef TENAVIX_LOGGER_MQH
 #define TENAVIX_LOGGER_MQH

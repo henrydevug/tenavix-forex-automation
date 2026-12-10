@@ -3,7 +3,6 @@
 //| Never sends broker passwords. Offline-safe: keeps last state.      |
 //+------------------------------------------------------------------+
 #property copyright "Tenavix"
-#property strict
 
 #ifndef TENAVIX_LICENSE_CLIENT_MQH
 #define TENAVIX_LICENSE_CLIENT_MQH
@@ -78,8 +77,8 @@ public:
                     "\"eaInstanceId\":\"" + EscapeJson(m_eaInstanceId) + "\""
                     "}";
 
-      char post[];
-      char result[];
+      uchar post[];
+      uchar result[];
       string responseHeaders;
       StringToCharArray(body, post, 0, WHOLE_ARRAY, CP_UTF8);
 
@@ -126,16 +125,25 @@ private:
 
       if(StringFind(response, "LICENSE_NOT_FOUND") >= 0)
          m_lastResult.state = TNX_LIC_INVALID;
-      else if(StringFind(response, "expired") >= 0)
-         m_lastResult.state = TNX_LIC_EXPIRED;
-      else if(StringFind(response, "revoked") >= 0)
+      else if(StringFind(response, "LICENSE_REVOKED") >= 0 || StringFind(response, "revoked") >= 0)
          m_lastResult.state = TNX_LIC_REVOKED;
+      else if(StringFind(response, "LICENSE_EXPIRED") >= 0 || StringFind(response, "expired") >= 0)
+         m_lastResult.state = TNX_LIC_EXPIRED;
       else if(m_lastResult.valid)
          m_lastResult.state = TNX_LIC_VALID;
       else
          m_lastResult.state = TNX_LIC_INVALID;
 
-      m_lastResult.reason = m_lastResult.valid ? "OK" : "INVALID_OR_INACTIVE_SUB";
+      if(m_lastResult.valid && m_lastResult.subscriptionActive)
+         m_lastResult.reason = "OK";
+      else if(m_lastResult.state == TNX_LIC_REVOKED)
+         m_lastResult.reason = "LICENSE_REVOKED";
+      else if(m_lastResult.state == TNX_LIC_EXPIRED)
+         m_lastResult.reason = "LICENSE_EXPIRED";
+      else if(!m_lastResult.subscriptionActive && m_lastResult.valid)
+         m_lastResult.reason = "SUBSCRIPTION_INACTIVE";
+      else
+         m_lastResult.reason = "INVALID_OR_INACTIVE_SUB";
       if(httpCode < 200 || httpCode >= 300)
          m_lastResult.reason = "HTTP_" + IntegerToString(httpCode);
    }

@@ -2,7 +2,6 @@
 //| IStrategy.mqh - Pluggable strategy interface                       |
 //+------------------------------------------------------------------+
 #property copyright "Tenavix"
-#property strict
 
 #ifndef TENAVIX_ISTRATEGY_MQH
 #define TENAVIX_ISTRATEGY_MQH

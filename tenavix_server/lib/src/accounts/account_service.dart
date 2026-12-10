@@ -153,7 +153,8 @@ class AccountService {
   }
 
   /// Public account JSON including license key for the owner dashboard / EA setup.
-  Future<Map<String, dynamic>> accountPublicWithLicense(TradingAccount account) async {
+  Future<Map<String, dynamic>> accountPublicWithLicense(
+      TradingAccount account) async {
     final json = account.toPublicJson();
     final license = await licenses.findByAccountId(account.id);
     if (license != null) {

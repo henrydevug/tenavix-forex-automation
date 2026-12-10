@@ -17,26 +17,26 @@ enum AuditOutcome { success, failure }
 
 extension UserStatusX on UserStatus {
   String get value => name;
-  static UserStatus fromString(String v) =>
-      UserStatus.values.firstWhere((e) => e.name == v, orElse: () => UserStatus.active);
+  static UserStatus fromString(String v) => UserStatus.values
+      .firstWhere((e) => e.name == v, orElse: () => UserStatus.active);
 }
 
 extension AccountEnvironmentX on AccountEnvironment {
   String get value => name;
-  static AccountEnvironment fromString(String v) =>
-      AccountEnvironment.values.firstWhere((e) => e.name == v, orElse: () => AccountEnvironment.demo);
+  static AccountEnvironment fromString(String v) => AccountEnvironment.values
+      .firstWhere((e) => e.name == v, orElse: () => AccountEnvironment.demo);
 }
 
 extension AccountStatusX on AccountStatus {
   String get value => name;
-  static AccountStatus fromString(String v) =>
-      AccountStatus.values.firstWhere((e) => e.name == v, orElse: () => AccountStatus.active);
+  static AccountStatus fromString(String v) => AccountStatus.values
+      .firstWhere((e) => e.name == v, orElse: () => AccountStatus.active);
 }
 
 extension LicenseStatusX on LicenseStatus {
   String get value => name;
-  static LicenseStatus fromString(String v) =>
-      LicenseStatus.values.firstWhere((e) => e.name == v, orElse: () => LicenseStatus.active);
+  static LicenseStatus fromString(String v) => LicenseStatus.values
+      .firstWhere((e) => e.name == v, orElse: () => LicenseStatus.active);
 }
 
 extension SubscriptionStatusX on SubscriptionStatus {
@@ -51,7 +51,8 @@ extension SubscriptionStatusX on SubscriptionStatus {
 
   static SubscriptionStatus fromString(String v) {
     if (v == 'past_due') return SubscriptionStatus.pastDue;
-    return SubscriptionStatus.values.firstWhere((e) => e.name == v, orElse: () => SubscriptionStatus.active);
+    return SubscriptionStatus.values.firstWhere((e) => e.name == v,
+        orElse: () => SubscriptionStatus.active);
   }
 }
 

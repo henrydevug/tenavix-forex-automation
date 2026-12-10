@@ -2,7 +2,6 @@
 //| ConfigManager.mqh - Local configuration + persisted safety state   |
 //+------------------------------------------------------------------+
 #property copyright "Tenavix"
-#property strict
 
 #ifndef TENAVIX_CONFIG_MANAGER_MQH
 #define TENAVIX_CONFIG_MANAGER_MQH
