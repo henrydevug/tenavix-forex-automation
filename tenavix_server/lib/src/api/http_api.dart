@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
@@ -343,7 +344,9 @@ class TenavixApi {
       return _json(200, result);
     } on EaSyncException catch (e) {
       return _eaSyncError(e);
-    } catch (_) {
+    } catch (error, stackTrace) {
+      stderr.writeln('EA configuration failed: ${error.runtimeType}: $error');
+      stderr.writeln(stackTrace);
       return _json(500, {'code': 'EA_CONFIGURATION_FAILED'});
     }
   }
