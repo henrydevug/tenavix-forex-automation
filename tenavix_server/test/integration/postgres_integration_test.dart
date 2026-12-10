@@ -19,16 +19,21 @@ void main() {
   late AccountService accounts;
   late SubscriptionService subs;
 
+  var poolInitialized = false;
+
   setUpAll(() async {
     // Credentials must come from environment (see .env.example).
     // Example: TENAVIX_DB_PASSWORD=... dart test test/integration
     pool = PostgresPool.fromEnvironment();
+    poolInitialized = true;
     final conn = await pool.connection;
     await conn.execute('SELECT 1');
   });
 
   tearDownAll(() async {
-    await pool.close();
+    if (poolInitialized) {
+      await pool.close();
+    }
   });
 
   setUp(() {
