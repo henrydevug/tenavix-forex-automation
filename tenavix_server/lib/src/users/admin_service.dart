@@ -58,6 +58,21 @@ class AdminService {
     );
   }
 
+  /// Approve or revoke a trader's DEMO pilot access.
+  Future<void> setPilotApproval({required User caller, required String targetUserId, required bool approved}) async {
+    Authorization.requireAdmin(caller);
+    final target = await users.findById(targetUserId);
+    if (target == null) throw const AppException(code: ErrorCodes.notFound, message: 'User not found', statusCode: 404);
+    if (target.isAdmin) throw const AppException(code: ErrorCodes.forbidden, message: 'Administrator pilot access cannot be changed here', statusCode: 403);
+    if (postgresUsers != null) {
+      await postgresUsers!.setPilotApproval(targetUserId, approved);
+    } else {
+      await users.update(target.copyWith(pilotApproved: approved, updatedAt: DateTime.now().toUtc()));
+    }
+    if (!approved) await refreshTokens.revokeAllForUser(targetUserId);
+    await audit.record(actorUserId: caller.id, action: approved ? 'admin.user.pilot_approve' : 'admin.user.pilot_revoke', resourceType: 'user', resourceId: targetUserId, outcome: AuditOutcome.success);
+  }
+
   /// Paginated user directory for administrators only.
   Future<({List<User> users, int total})> listUsers({
     required User caller,
