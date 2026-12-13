@@ -146,8 +146,8 @@ class PostgresLicenseRepository implements LicenseRepository {
     final conn = await pool.connection;
     final result = await conn.execute(
       Sql.named(
-        'SELECT id, trading_account_id, license_key, status, issued_at, expires_at, '
-        'last_validated_at, created_at, updated_at '
+        'SELECT bl.id, bl.trading_account_id, bl.license_key, bl.status, bl.issued_at, bl.expires_at, '
+        'bl.last_validated_at, bl.created_at, bl.updated_at '
         'FROM bot_licenses bl '
         'JOIN trading_accounts ta ON ta.id = bl.trading_account_id '
         'JOIN users u ON u.id = ta.user_id '
