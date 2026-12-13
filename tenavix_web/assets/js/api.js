@@ -174,6 +174,12 @@ class ApiClient {
     return this.request(`/api/v1/admin/audit-events?${params}`);
   }
 
+  setPilotApproval(userId, approved) {
+    return this.request(`/api/v1/admin/users/${userId}/pilot-approval`, {
+      method: 'POST', body: { approved },
+    });
+  }
+
   suspendUser(userId, reason) {
     return this.request(`/api/v1/admin/users/${userId}/suspend`, {
       method: 'POST',
