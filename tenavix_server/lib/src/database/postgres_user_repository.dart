@@ -30,7 +30,7 @@ class PostgresUserRepository implements UserRepository {
     final result = await conn.execute(
       Sql.named(
         'SELECT id, email::text, password_hash, full_name, status, email_verified_at, '
-        'created_at, updated_at, last_login_at FROM users WHERE id = @id::uuid LIMIT 1',
+        'created_at, updated_at, last_login_at, pilot_approved FROM users WHERE id = @id::uuid LIMIT 1',
       ),
       parameters: {'id': id},
     );
@@ -66,7 +66,7 @@ class PostgresUserRepository implements UserRepository {
     await conn.execute(
       Sql.named(
         'UPDATE users SET full_name = @full_name, status = @status, '
-        'email_verified_at = @email_verified_at, last_login_at = @last_login_at, '
+        'email_verified_at = @email_verified_at, last_login_at = @last_login_at, pilot_approved = @pilot_approved, '
         'updated_at = @updated_at WHERE id = @id::uuid',
       ),
       parameters: {
@@ -125,7 +125,7 @@ class PostgresUserRepository implements UserRepository {
     final result = await conn.execute(
       Sql.named(
         'SELECT id, email::text, password_hash, full_name, status, email_verified_at, '
-        'created_at, updated_at, last_login_at FROM users $whereSql '
+        'created_at, updated_at, last_login_at, pilot_approved FROM users $whereSql '
         'ORDER BY created_at DESC LIMIT @lim OFFSET @off',
       ),
       parameters: params,
