@@ -35,7 +35,7 @@
         <div id="users-loading" class="loading">Loading users…</div>
         <div class="table-wrap">
           <table id="users-table" class="hidden">
-            <thead><tr><th>Email</th><th>Status</th><th>Roles</th><th>ID</th><th></th></tr></thead>
+            <thead><tr><th>Email</th><th>Status</th><th>Pilot</th><th>Roles</th><th>ID</th><th>Actions</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -89,9 +89,10 @@
         for (const u of data.users || []) {
           const tr = document.createElement('tr');
           tr.innerHTML = `<td>${escapeHtml(u.email)}</td><td>${escapeHtml(u.status)}</td>
+            <td>${u.pilotApproved ? 'Approved' : 'Pending'}</td>
             <td>${escapeHtml((u.roles||[]).join(', '))}</td>
             <td class="mono">${escapeHtml(u.id)}</td>
-            <td><button type="button" class="btn btn-sm btn-ghost" data-fill="${escapeHtml(u.id)}">Use ID</button></td>`;
+            <td><button type="button" class="btn btn-sm btn-ghost" data-fill="${escapeHtml(u.id)}">Use ID</button> ${!(u.roles||[]).includes('ADMIN') ? `<button type="button" class="btn btn-sm btn-primary" data-approval-id="${escapeHtml(u.id)}" data-approved="${u.pilotApproved ? 'true' : 'false'}">${u.pilotApproved ? 'Revoke pilot' : 'Approve pilot'}</button>` : ''}</td>`;
           tbody.appendChild(tr);
         }
         document.getElementById('users-meta').textContent = `Showing ${(data.users||[]).length} of ${data.total??0}`;
@@ -115,7 +116,26 @@
         loading.classList.add('hidden'); table.classList.remove('hidden');
       } catch (ex) { loading.textContent = ex.message || 'Failed to load audit'; }
     }
-    document.getElementById('users-table').addEventListener('click', (e) => {
+    document.getElementById('users-table').addEventListener('click', async (e) => {
+      const approval = e.target.closest('[data-approval-id]');
+      if (approval) {
+        approval.disabled = true;
+        try {
+          const currentlyApproved = approval.getAttribute('data-approved') === 'true';
+          await api.setPilotApproval(approval.getAttribute('data-approval-id'), !currentlyApproved);
+          await loadUsers(document.getElementById('q').value.trim(), document.getElementById('status').value);
+          await loadAudit();
+        } catch (ex) {
+          const err = document.getElementById('error');
+          err.textContent = ex.message || 'Pilot approval update failed';
+          err.classList.add('visible');
+          approval.disabled = false;
+        }
+        return;
+      }
+      const btn = e.target.closest('[data-fill]');
+      if (btn) document.getElementById('userId').value = btn.getAttribute('data-fill');
+    });
       const btn = e.target.closest('[data-fill]');
       if (btn) document.getElementById('userId').value = btn.getAttribute('data-fill');
     });
