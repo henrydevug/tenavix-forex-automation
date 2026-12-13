@@ -150,9 +150,9 @@ class TenavixApi {
 
       return _json(200, {
         'user': result.user.toPublicJson(),
-        'accessToken': result.accessToken,
-        'refreshToken': result.refreshToken,
-        'refreshExpiresAt': result.refreshExpiresAt.toIso8601String(),
+        'accessToken': result.accessToken!,
+        'refreshToken': result.refreshToken!,
+        'refreshExpiresAt': result.refreshExpiresAt!.toIso8601String(),
       });
     } on AppException catch (e) {
       return _error(e);
