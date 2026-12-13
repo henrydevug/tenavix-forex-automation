@@ -44,6 +44,7 @@ class PostgresEASyncService {
           ba.environment,
           bl.status,
           bl.expires_at,
+          u.pilot_approved,
           EXISTS (
             SELECT 1 FROM subscriptions s
             WHERE s.trading_account_id = ba.id
@@ -57,6 +58,7 @@ class PostgresEASyncService {
           COALESCE(tc.version, 1)
         FROM bot_licenses bl
         JOIN trading_accounts ba ON ba.id = bl.trading_account_id
+        JOIN users u ON u.id = ba.user_id
         LEFT JOIN LATERAL (
           SELECT *
           FROM trading_configurations
@@ -67,6 +69,7 @@ class PostgresEASyncService {
         WHERE bl.license_key = @license
           AND ba.broker_account_number = @account
           AND ba.status = 'active'
+          AND u.pilot_approved = TRUE
         LIMIT 1
       '''),
       parameters: {
@@ -86,7 +89,7 @@ class PostgresEASyncService {
     final row = result.first;
     final status = row[3] as String;
     final expiresAt = row[4] as DateTime?;
-    final subscriptionActive = row[5] as bool;
+    final subscriptionActive = row[6] as bool;
 
     if (status != 'active' ||
         (expiresAt != null && !expiresAt.isAfter(DateTime.now().toUtc()))) {
@@ -198,11 +201,11 @@ class PostgresEASyncService {
       'automationAllowed': isDemo,
       'liveTradingAuthorized': false,
       'demoOnly': true,
-      'riskPercent': (account[6] as num).toDouble(),
-      'maxDailyLossPercent': (account[7] as num).toDouble(),
-      'maxOpenPositions': (account[8] as num).toInt(),
-      'trailingStopEnabled': account[9] as bool,
-      'version': (account[10] as num).toInt(),
+      'riskPercent': (account[7] as num).toDouble(),
+      'maxDailyLossPercent': (account[8] as num).toDouble(),
+      'maxOpenPositions': (account[9] as num).toInt(),
+      'trailingStopEnabled': account[10] as bool,
+      'version': (account[11] as num).toInt(),
       'licenseStatus': account[3] as String,
     };
   }
