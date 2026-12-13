@@ -16,7 +16,7 @@ class PostgresUserRepository implements UserRepository {
     final result = await conn.execute(
       Sql.named(
         'SELECT id, email::text, password_hash, full_name, status, email_verified_at, '
-        'created_at, updated_at, last_login_at FROM users WHERE email = @email LIMIT 1',
+        'created_at, updated_at, last_login_at, pilot_approved FROM users WHERE email = @email LIMIT 1',
       ),
       parameters: {'email': email.toLowerCase()},
     );
@@ -43,8 +43,8 @@ class PostgresUserRepository implements UserRepository {
     final conn = await pool.connection;
     await conn.execute(
       Sql.named(
-        'INSERT INTO users (id, email, password_hash, full_name, status, created_at, updated_at) '
-        'VALUES (@id::uuid, @email, @password_hash, @full_name, @status, @created_at, @updated_at)',
+        'INSERT INTO users (id, email, password_hash, full_name, status, created_at, updated_at, pilot_approved) '
+        'VALUES (@id::uuid, @email, @password_hash, @full_name, @status, @created_at, @updated_at, @pilot_approved)',
       ),
       parameters: {
         'id': user.id,
@@ -54,6 +54,7 @@ class PostgresUserRepository implements UserRepository {
         'status': user.status.value,
         'created_at': user.createdAt.toUtc(),
         'updated_at': user.updatedAt.toUtc(),
+        'pilot_approved': user.pilotApproved,
       },
     );
     return user;
@@ -74,6 +75,7 @@ class PostgresUserRepository implements UserRepository {
         'status': user.status.value,
         'email_verified_at': user.emailVerifiedAt?.toUtc(),
         'last_login_at': user.lastLoginAt?.toUtc(),
+        'pilot_approved': user.pilotApproved,
         'updated_at': user.updatedAt.toUtc(),
       },
     );
@@ -151,6 +153,12 @@ class PostgresUserRepository implements UserRepository {
     );
   }
 
+  /// Admin: set pilot approval state.
+  Future<void> setPilotApproval(String userId, bool approved) async {
+    final conn = await pool.connection;
+    await conn.execute(Sql.named('UPDATE users SET pilot_approved = @approved, updated_at = NOW() WHERE id = @id::uuid'), parameters: {'id': userId, 'approved': approved});
+  }
+
   /// Admin: suspend a user.
   Future<void> suspendUser(String userId) async {
     final conn = await pool.connection;
@@ -173,6 +181,7 @@ class PostgresUserRepository implements UserRepository {
       createdAt: (row[6] as DateTime).toUtc(),
       updatedAt: (row[7] as DateTime).toUtc(),
       lastLoginAt: row[8] is DateTime ? (row[8] as DateTime).toUtc() : null,
+      pilotApproved: row[9] as bool? ?? false,
     );
   }
 
