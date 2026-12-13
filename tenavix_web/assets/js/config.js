@@ -1,9 +1,25 @@
-/** API base URL — override via localStorage key tenavix_api_base */
+
+/** API base URL configuration. */
 export function getApiBase() {
-  const stored = localStorage.getItem('tenavix_api_base');
-  if (stored) return stored.replace(/\/$/, '');
-  // Default local Shelf server
-  return 'http://localhost:8080';
+  const isBrowser = typeof window !== 'undefined';
+  const hostname = isBrowser ? window.location.hostname : '';
+
+  const isLocal = ['localhost', '127.0.0.1'].includes(hostname);
+
+  // Allow API overrides only during local development.
+  if (isLocal && typeof localStorage !== 'undefined') {
+    const stored = localStorage.getItem('tenavix_api_base');
+
+    if (stored && stored.trim()) {
+      return stored.trim().replace(/\/+$/, '');
+    }
+  }
+
+  // Local development uses the local Dart Shelf server.
+  // Production uses the deployed Tenavix backend.
+  return isLocal
+    ? 'http://localhost:8080'
+    : 'https://tenavix-forex-automation.onrender.com';
 }
 
 export const STORAGE_KEYS = {
