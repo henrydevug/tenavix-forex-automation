@@ -148,7 +148,10 @@ class PostgresLicenseRepository implements LicenseRepository {
       Sql.named(
         'SELECT id, trading_account_id, license_key, status, issued_at, expires_at, '
         'last_validated_at, created_at, updated_at '
-        'FROM bot_licenses WHERE license_key = @key LIMIT 1',
+        'FROM bot_licenses bl '
+        'JOIN trading_accounts ta ON ta.id = bl.trading_account_id '
+        'JOIN users u ON u.id = ta.user_id '
+        'WHERE bl.license_key = @key AND u.pilot_approved = TRUE LIMIT 1',
       ),
       parameters: {'key': licenseKey},
     );
