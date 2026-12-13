@@ -8,9 +8,9 @@ import 'token_service.dart';
 /// Result of a successful authentication.
 class AuthResult {
   final User user;
-  final String accessToken;
-  final String refreshToken;
-  final DateTime refreshExpiresAt;
+  final String? accessToken;
+  final String? refreshToken;
+  final DateTime? refreshExpiresAt;
 
   AuthResult({
     required this.user,
@@ -91,6 +91,7 @@ class AuthService {
       passwordHash: passwordHasher.hash(password),
       fullName: fullName?.trim(),
       status: UserStatus.active,
+      pilotApproved: false,
       createdAt: now,
       updatedAt: now,
       roles: const [],
@@ -111,7 +112,7 @@ class AuthService {
       userAgent: userAgent,
     );
 
-    return _issueTokens(withRoles, ipAddress: ipAddress, userAgent: userAgent);
+    return AuthResult(user: withRoles, accessToken: null, refreshToken: null, refreshExpiresAt: null);
   }
 
   /// Authenticate with email + password.
@@ -158,6 +159,9 @@ class AuthService {
     }
 
     final roles = await users.getRoleNames(user.id);
+    if (!roles.contains('ADMIN') && !user.pilotApproved) {
+      throw const AppException(code: ErrorCodes.forbidden, message: 'Pilot access is pending administrator approval', statusCode: 403);
+    }
     final withRoles =
         user.copyWith(roles: roles, lastLoginAt: DateTime.now().toUtc());
     await users.update(withRoles);
@@ -204,6 +208,10 @@ class AuthService {
     }
 
     final roles = await users.getRoleNames(user.id);
+    if (!roles.contains('ADMIN') && !user.pilotApproved) {
+      await refreshTokens.revoke(record.id);
+      throw const AppException(code: ErrorCodes.forbidden, message: 'Pilot access is pending administrator approval', statusCode: 403);
+    }
     final withRoles = user.copyWith(roles: roles);
 
     final newRefreshValue = tokenService.createRefreshTokenValue();
