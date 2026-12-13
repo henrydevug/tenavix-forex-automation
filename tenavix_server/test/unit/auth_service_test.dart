@@ -40,8 +40,9 @@ void main() {
       expect(result.user.email, 'trader@example.com');
       expect(result.user.roles, contains('TRADER'));
       expect(result.user.isAdmin, isFalse);
-      expect(result.accessToken, isNotEmpty);
-      expect(result.refreshToken, isNotEmpty);
+      expect(result.user.pilotApproved, isFalse);
+      expect(result.accessToken, isNull);
+      expect(result.refreshToken, isNull);
       expect(auditRepo.events.any((e) => e.action == 'auth.register'), isTrue);
     });
 
@@ -63,10 +64,26 @@ void main() {
     });
   });
 
+  group('Pilot approval', () {
+    test('registration creates a pending account without issuing tokens', () async {
+      final result = await auth.register(email: 'pending@example.com', password: 'securePass123!');
+      expect(result.user.pilotApproved, isFalse);
+      expect(result.accessToken, isNull);
+      expect(result.refreshToken, isNull);
+    });
+
+    test('pending trader cannot log in before approval', () async {
+      await auth.register(email: 'waiting@example.com', password: 'securePass123!');
+      expect(() => auth.login(email: 'waiting@example.com', password: 'securePass123!'),
+        throwsA(isA<AppException>().having((e) => e.statusCode, 'status', 403)));
+    });
+  });
+
   group('Login', () {
     test('successful login returns tokens', () async {
-      await auth.register(
+      final registered = await auth.register(
           email: 'login@example.com', password: 'securePass123!');
+      await users.update(registered.user.copyWith(pilotApproved: true));
       final result = await auth.login(
         email: 'login@example.com',
         password: 'securePass123!',
@@ -76,8 +93,9 @@ void main() {
     });
 
     test('rejects wrong password', () async {
-      await auth.register(
+      final registered = await auth.register(
           email: 'wrong@example.com', password: 'securePass123!');
+      await users.update(registered.user.copyWith(pilotApproved: true));
       expect(
         () => auth.login(email: 'wrong@example.com', password: 'wrongpassword'),
         throwsA(isA<AppException>().having((e) => e.statusCode, 'status', 401)),
@@ -87,17 +105,19 @@ void main() {
 
   group('Refresh token rotation', () {
     test('refresh issues new tokens and invalidates old', () async {
-      final first = await auth.register(
+      final registered = await auth.register(
         email: 'refresh@example.com',
         password: 'securePass123!',
       );
-      final second = await auth.refresh(refreshToken: first.refreshToken);
+      await users.update(registered.user.copyWith(pilotApproved: true));
+      final first = await auth.login(email: 'refresh@example.com', password: 'securePass123!');
+      final second = await auth.refresh(refreshToken: first.refreshToken!);
 
       expect(second.accessToken, isNotEmpty);
       expect(second.refreshToken, isNot(equals(first.refreshToken)));
 
       expect(
-        () => auth.refresh(refreshToken: first.refreshToken),
+        () => auth.refresh(refreshToken: first.refreshToken!),
         throwsA(isA<AppException>().having((e) => e.statusCode, 'status', 401)),
       );
     });
