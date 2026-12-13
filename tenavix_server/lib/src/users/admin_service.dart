@@ -63,7 +63,8 @@ class AdminService {
     Authorization.requireAdmin(caller);
     final target = await users.findById(targetUserId);
     if (target == null) throw const AppException(code: ErrorCodes.notFound, message: 'User not found', statusCode: 404);
-    if (target.isAdmin) throw const AppException(code: ErrorCodes.forbidden, message: 'Administrator pilot access cannot be changed here', statusCode: 403);
+    final targetRoles = await users.getRoleNames(targetUserId);
+    if (targetRoles.contains('ADMIN')) throw const AppException(code: ErrorCodes.forbidden, message: 'Administrator pilot access cannot be changed here', statusCode: 403);
     if (postgresUsers != null) {
       await postgresUsers!.setPilotApproval(targetUserId, approved);
     } else {
