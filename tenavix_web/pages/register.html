@@ -27,8 +27,8 @@
         <label for="email">Email</label>
         <input id="email" name="email" type="email" autocomplete="username" required />
         <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" />
-        <p class="hint">Minimum 8 characters. Passwords are hashed server-side (Argon2id).</p>
+        <input id="password" name="password" type="password" autocomplete="new-password" required minlength="10" />
+        <p class="hint">Minimum 10 characters. Passwords are hashed server-side (Argon2id).</p>
         <button class="btn btn-primary" type="submit" style="width:100%">Register</button>
       </form>
       <p class="muted" style="margin-top:1rem;margin-bottom:0">
@@ -52,8 +52,8 @@
       const email = form.email.value.trim();
       const password = form.password.value;
       const fullName = form.fullName.value.trim() || undefined;
-      if (!email || password.length < 8) {
-        err.textContent = 'Valid email and password (min 8 characters) are required.';
+      if (!email || password.length < 10) {
+        err.textContent = 'Valid email and password (min 10 characters) are required.';
         err.classList.add('visible');
         return;
       }
@@ -61,8 +61,12 @@
       btn.disabled = true;
       try {
         const data = await api.register({ email, password, fullName });
-        api.saveSession(data);
-        location.replace('dashboard.html');
+        form.hidden = true;
+        const message = document.createElement('div');
+        message.className = 'hint';
+        message.setAttribute('role', 'status');
+        message.textContent = 'Your registration has been received. Your account is pending administrator approval. You will be able to log in after your DEMO pilot access is approved.';
+        form.parentElement.insertBefore(message, form.nextSibling);
       } catch (ex) {
         err.textContent = ex.message || 'Registration failed';
         err.classList.add('visible');
