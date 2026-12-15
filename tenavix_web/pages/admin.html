@@ -136,9 +136,6 @@
       const btn = e.target.closest('[data-fill]');
       if (btn) document.getElementById('userId').value = btn.getAttribute('data-fill');
     });
-      const btn = e.target.closest('[data-fill]');
-      if (btn) document.getElementById('userId').value = btn.getAttribute('data-fill');
-    });
     document.getElementById('search-form').addEventListener('submit', (e) => {
       e.preventDefault();
       loadUsers(document.getElementById('q').value.trim(), document.getElementById('status').value);

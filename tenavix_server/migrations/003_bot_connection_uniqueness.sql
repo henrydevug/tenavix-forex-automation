@@ -1,0 +1,3 @@
+ALTER TABLE bot_connections
+ADD CONSTRAINT uq_bot_connections_account_instance
+UNIQUE (trading_account_id, ea_instance_id);

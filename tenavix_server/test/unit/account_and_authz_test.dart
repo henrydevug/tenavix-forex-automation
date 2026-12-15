@@ -23,17 +23,21 @@ void main() {
     final tokenRepo = InMemoryRefreshTokenRepository();
     final auditRepo = InMemoryAuditRepository();
     final audit = AuditService(auditRepo);
+
     auth = AuthService(
       users: userRepo,
       refreshTokens: tokenRepo,
       passwordHasher: PasswordHasher(),
-      tokenService:
-          TokenService(jwtSecret: 'test-secret-key-at-least-32-chars!!'),
+      tokenService: TokenService(
+        jwtSecret: 'test-secret-key-at-least-32-chars!!',
+      ),
       audit: audit,
     );
+
     accountRepo = InMemoryTradingAccountRepository();
     licenseRepo = InMemoryLicenseRepository();
     subRepo = InMemorySubscriptionRepository();
+
     accounts = AccountService(
       accounts: accountRepo,
       licenses: licenseRepo,
@@ -42,20 +46,56 @@ void main() {
     );
   });
 
+  Future<User> registerApprovedTrader(String email) async {
+    final registration = await auth.register(
+      email: email,
+      password: 'securePass123!',
+    );
+
+    final approved = registration.user.copyWith(
+      status: UserStatus.active,
+      pilotApproved: true,
+      updatedAt: DateTime.now().toUtc(),
+    );
+
+    await userRepo.update(approved);
+
+    return approved.copyWith(
+      roles: await userRepo.getRoleNames(approved.id),
+    );
+  }
+
+  Future<User> registerApprovedAdmin(String email) async {
+    final registration = await auth.register(
+      email: email,
+      password: 'securePass123!',
+    );
+
+    await userRepo.assignRole(registration.user.id, 'ADMIN');
+
+    final administrator = registration.user.copyWith(
+      status: UserStatus.active,
+      pilotApproved: true,
+      roles: await userRepo.getRoleNames(registration.user.id),
+      updatedAt: DateTime.now().toUtc(),
+    );
+
+    await userRepo.update(administrator);
+    return administrator;
+  }
+
   group('Account registration & isolation', () {
     test('trader can register a demo trading account and receives license',
         () async {
-      final reg = await auth.register(
-        email: 't1@example.com',
-        password: 'securePass123!',
-      );
+      final trader = await registerApprovedTrader('t1@example.com');
+
       final account = await accounts.registerAccount(
-        caller: reg.user,
+        caller: trader,
         brokerAccountNumber: '12345678',
         environment: AccountEnvironment.demo,
       );
 
-      expect(account.userId, reg.user.id);
+      expect(account.userId, trader.id);
       expect(account.environment, AccountEnvironment.demo);
       expect(account.isDemo, isTrue);
 
@@ -67,64 +107,67 @@ void main() {
 
     test('account isolation: user cannot access another users account',
         () async {
-      final u1 = await auth.register(
-          email: 'u1@example.com', password: 'securePass123!');
-      final u2 = await auth.register(
-          email: 'u2@example.com', password: 'securePass123!');
+      final u1 = await registerApprovedTrader('u1@example.com');
+      final u2 = await registerApprovedTrader('u2@example.com');
 
       final acc1 = await accounts.registerAccount(
-        caller: u1.user,
+        caller: u1,
         brokerAccountNumber: '111',
       );
 
       expect(
-        () => accounts.getAccount(caller: u2.user, accountId: acc1.id),
-        throwsA(isA<AppException>().having((e) => e.statusCode, 'status', 403)),
+        () => accounts.getAccount(caller: u2, accountId: acc1.id),
+        throwsA(
+          isA<AppException>().having(
+            (e) => e.statusCode,
+            'status',
+            403,
+          ),
+        ),
       );
     });
 
     test('admin can access any account', () async {
-      final trader = await auth.register(
-          email: 'tr@example.com', password: 'securePass123!');
-      // Promote to admin for test
-      await userRepo.assignRole(trader.user.id, 'ADMIN');
-      final adminUser = (await userRepo.findById(trader.user.id))!
-          .copyWith(roles: await userRepo.getRoleNames(trader.user.id));
+      final adminUser = await registerApprovedAdmin('tr@example.com');
+      final other = await registerApprovedTrader('other@example.com');
 
-      final other = await auth.register(
-          email: 'other@example.com', password: 'securePass123!');
       final acc = await accounts.registerAccount(
-        caller: other.user,
+        caller: other,
         brokerAccountNumber: '999',
       );
 
-      final fetched =
-          await accounts.getAccount(caller: adminUser, accountId: acc.id);
+      final fetched = await accounts.getAccount(
+        caller: adminUser,
+        accountId: acc.id,
+      );
+
       expect(fetched.id, acc.id);
     });
   });
 
   group('License validation', () {
     test(
-        'valid license with inactive subscription returns valid=false for trading',
-        () async {
-      final reg = await auth.register(
-          email: 'lic@example.com', password: 'securePass123!');
-      final account = await accounts.registerAccount(
-        caller: reg.user,
-        brokerAccountNumber: '55555',
-      );
-      final license = await licenseRepo.findByAccountId(account.id);
+      'valid license with inactive subscription returns valid=false for trading',
+      () async {
+        final trader = await registerApprovedTrader('lic@example.com');
 
-      final result = await accounts.validateLicense(
-        licenseKey: license!.licenseKey,
-        brokerAccountNumber: '55555',
-      );
+        final account = await accounts.registerAccount(
+          caller: trader,
+          brokerAccountNumber: '55555',
+        );
 
-      expect(result['valid'], isFalse); // no active subscription yet
-      expect(result['licenseStatus'], 'active');
-      expect(result['subscriptionActive'], isFalse);
-    });
+        final license = await licenseRepo.findByAccountId(account.id);
+
+        final result = await accounts.validateLicense(
+          licenseKey: license!.licenseKey,
+          brokerAccountNumber: '55555',
+        );
+
+        expect(result['valid'], isFalse);
+        expect(result['licenseStatus'], 'active');
+        expect(result['subscriptionActive'], isFalse);
+      },
+    );
   });
 
   group('Authorization helpers', () {
@@ -138,9 +181,16 @@ void main() {
         updatedAt: DateTime.now().toUtc(),
         roles: const ['TRADER'],
       );
+
       expect(
         () => Authorization.requireAdmin(trader),
-        throwsA(isA<AppException>().having((e) => e.statusCode, 'status', 403)),
+        throwsA(
+          isA<AppException>().having(
+            (e) => e.statusCode,
+            'status',
+            403,
+          ),
+        ),
       );
     });
   });

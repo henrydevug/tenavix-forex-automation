@@ -107,7 +107,9 @@ class TenavixApi {
       return _error(e);
     } on FormatException {
       return _json(400, {'code': 'INVALID_JSON'});
-    } catch (_) {
+    } catch (error, stackTrace) {
+      stderr.writeln('Registration failed: ${error.runtimeType}: $error');
+      stderr.writeln(stackTrace);
       return _internalError();
     }
   }
@@ -125,9 +127,9 @@ class TenavixApi {
 
       return _json(200, {
         'user': result.user.toPublicJson(),
-        'accessToken': result.accessToken!,
-        'refreshToken': result.refreshToken!,
-        'refreshExpiresAt': result.refreshExpiresAt!.toIso8601String(),
+        'accessToken': result.accessToken,
+        'refreshToken': result.refreshToken,
+        'refreshExpiresAt': result.refreshExpiresAt.toIso8601String(),
       });
     } on AppException catch (e) {
       return _error(e);
@@ -150,9 +152,9 @@ class TenavixApi {
 
       return _json(200, {
         'user': result.user.toPublicJson(),
-        'accessToken': result.accessToken!,
-        'refreshToken': result.refreshToken!,
-        'refreshExpiresAt': result.refreshExpiresAt!.toIso8601String(),
+        'accessToken': result.accessToken,
+        'refreshToken': result.refreshToken,
+        'refreshExpiresAt': result.refreshExpiresAt.toIso8601String(),
       });
     } on AppException catch (e) {
       return _error(e);
@@ -469,13 +471,27 @@ class TenavixApi {
       final body = await _readJsonBody(req);
       final approved = body['approved'];
       if (approved is! bool) {
-        throw const AppException(code: ErrorCodes.validation, message: 'approved must be a boolean', statusCode: 400);
+        throw const AppException(
+            code: ErrorCodes.validation,
+            message: 'approved must be a boolean',
+            statusCode: 400);
       }
-      await admin.setPilotApproval(caller: caller, targetUserId: id, approved: approved);
-      return _json(200, {'ok': true, 'userId': id, 'pilotApproved': approved, 'demoOnly': true, 'liveTradingAuthorized': false});
-    } on AppException catch (e) { return _error(e); }
-      on FormatException { return _json(400, {'code': 'INVALID_JSON'}); }
-      catch (_) { return _internalError(); }
+      await admin.setPilotApproval(
+          caller: caller, targetUserId: id, approved: approved);
+      return _json(200, {
+        'ok': true,
+        'userId': id,
+        'pilotApproved': approved,
+        'demoOnly': true,
+        'liveTradingAuthorized': false
+      });
+    } on AppException catch (e) {
+      return _error(e);
+    } on FormatException {
+      return _json(400, {'code': 'INVALID_JSON'});
+    } catch (_) {
+      return _internalError();
+    }
   }
 
   Future<Response> _listAuditEvents(Request req) async {
@@ -574,7 +590,10 @@ class TenavixApi {
       final roles = await users.getRoleNames(userId);
       final withRoles = user.copyWith(roles: roles);
       if (!withRoles.canAccessPilot) {
-        throw const AppException(code: ErrorCodes.forbidden, message: 'Pilot access is pending administrator approval', statusCode: 403);
+        throw const AppException(
+            code: ErrorCodes.forbidden,
+            message: 'Pilot access is pending administrator approval',
+            statusCode: 403);
       }
       return withRoles;
     } on AppException {

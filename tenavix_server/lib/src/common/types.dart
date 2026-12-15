@@ -1,7 +1,7 @@
 /// Shared enums and value types for Tenavix domain.
 library;
 
-enum UserStatus { active, suspended, deleted }
+enum UserStatus { active, pending, suspended, deleted }
 
 enum AccountEnvironment { demo, live }
 

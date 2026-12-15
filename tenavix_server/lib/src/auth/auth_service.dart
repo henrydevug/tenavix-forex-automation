@@ -5,12 +5,19 @@ import '../audit/audit_service.dart';
 import 'password_hasher.dart';
 import 'token_service.dart';
 
-/// Result of a successful authentication.
+/// Registration result (no session until admin approves + user logs in).
+class RegisterResult {
+  final User user;
+
+  RegisterResult({required this.user});
+}
+
+/// Result of a successful authentication (login / refresh).
 class AuthResult {
   final User user;
-  final String? accessToken;
-  final String? refreshToken;
-  final DateTime? refreshExpiresAt;
+  final String accessToken;
+  final String refreshToken;
+  final DateTime refreshExpiresAt;
 
   AuthResult({
     required this.user,
@@ -20,7 +27,7 @@ class AuthResult {
   });
 }
 
-/// Abstraction for user persistence (implemented by Postgres or in-memory for tests).
+/// Abstraction for user persistence (Postgres or in-memory for tests).
 abstract class UserRepository {
   Future<User?> findByEmail(String email);
   Future<User?> findById(String id);
@@ -63,8 +70,9 @@ class AuthService {
     required this.audit,
   });
 
-  /// Register a new trader (default role: TRADER).
-  Future<AuthResult> register({
+  /// Register a new trader as pending (default role: TRADER).
+  /// No tokens until an admin approves and the user logs in.
+  Future<RegisterResult> register({
     required String email,
     required String password,
     String? fullName,
@@ -90,8 +98,7 @@ class AuthService {
       email: normalizedEmail,
       passwordHash: passwordHasher.hash(password),
       fullName: fullName?.trim(),
-      status: UserStatus.active,
-      pilotApproved: false,
+      status: UserStatus.pending,
       createdAt: now,
       updatedAt: now,
       roles: const [],
@@ -108,11 +115,12 @@ class AuthService {
       resourceType: 'user',
       resourceId: withRoles.id,
       outcome: AuditOutcome.success,
+      details: {'status': 'pending'},
       ipAddress: ipAddress,
       userAgent: userAgent,
     );
 
-    return AuthResult(user: withRoles, accessToken: null, refreshToken: null, refreshExpiresAt: null);
+    return RegisterResult(user: withRoles);
   }
 
   /// Authenticate with email + password.
@@ -150,6 +158,13 @@ class AuthService {
         statusCode: 403,
       );
     }
+    if (user.status == UserStatus.pending || !user.pilotApproved) {
+      throw const AppException(
+        code: ErrorCodes.forbidden,
+        message: 'Account is pending approval',
+        statusCode: 403,
+      );
+    }
     if (user.status == UserStatus.deleted) {
       throw const AppException(
         code: ErrorCodes.unauthorized,
@@ -159,9 +174,6 @@ class AuthService {
     }
 
     final roles = await users.getRoleNames(user.id);
-    if (!roles.contains('ADMIN') && !user.pilotApproved) {
-      throw const AppException(code: ErrorCodes.forbidden, message: 'Pilot access is pending administrator approval', statusCode: 403);
-    }
     final withRoles =
         user.copyWith(roles: roles, lastLoginAt: DateTime.now().toUtc());
     await users.update(withRoles);
@@ -196,9 +208,8 @@ class AuthService {
       );
     }
 
-    // Rotate: revoke old, issue new
     final user = await users.findById(record.userId);
-    if (user == null || !user.isActive) {
+    if (user == null || !user.isActive || !user.pilotApproved) {
       await refreshTokens.revoke(record.id);
       throw const AppException(
         code: ErrorCodes.unauthorized,
@@ -208,10 +219,6 @@ class AuthService {
     }
 
     final roles = await users.getRoleNames(user.id);
-    if (!roles.contains('ADMIN') && !user.pilotApproved) {
-      await refreshTokens.revoke(record.id);
-      throw const AppException(code: ErrorCodes.forbidden, message: 'Pilot access is pending administrator approval', statusCode: 403);
-    }
     final withRoles = user.copyWith(roles: roles);
 
     final newRefreshValue = tokenService.createRefreshTokenValue();
@@ -219,7 +226,6 @@ class AuthService {
     final newHash = tokenService.hashRefreshToken(newRefreshValue);
     final expiresAt = DateTime.now().toUtc().add(tokenService.refreshTokenTtl);
 
-    // Insert new token first so FK on replaced_by_token_id is satisfied.
     await refreshTokens.save(RefreshTokenRecord(
       id: newRefreshId,
       userId: withRoles.id,
