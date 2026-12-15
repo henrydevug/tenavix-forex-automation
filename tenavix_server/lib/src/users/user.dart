@@ -8,6 +8,7 @@ class User extends Equatable {
   final String passwordHash;
   final String? fullName;
   final UserStatus status;
+  final bool pilotApproved;
   final DateTime? emailVerifiedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -20,6 +21,7 @@ class User extends Equatable {
     required this.passwordHash,
     this.fullName,
     required this.status,
+    this.pilotApproved = false,
     this.emailVerifiedAt,
     required this.createdAt,
     required this.updatedAt,
@@ -30,10 +32,12 @@ class User extends Equatable {
   bool get isAdmin => roles.contains('ADMIN');
   bool get isTrader => roles.contains('TRADER');
   bool get isActive => status == UserStatus.active;
+  bool get canAccessPilot => isAdmin || pilotApproved;
 
   User copyWith({
     String? fullName,
     UserStatus? status,
+    bool? pilotApproved,
     DateTime? emailVerifiedAt,
     DateTime? lastLoginAt,
     List<String>? roles,
@@ -45,6 +49,7 @@ class User extends Equatable {
       passwordHash: passwordHash,
       fullName: fullName ?? this.fullName,
       status: status ?? this.status,
+      pilotApproved: pilotApproved ?? this.pilotApproved,
       emailVerifiedAt: emailVerifiedAt ?? this.emailVerifiedAt,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -59,6 +64,7 @@ class User extends Equatable {
         'email': email,
         'fullName': fullName,
         'status': status.value,
+        'pilotApproved': pilotApproved,
         'roles': roles,
         'emailVerifiedAt': emailVerifiedAt?.toUtc().toIso8601String(),
         'createdAt': createdAt.toUtc().toIso8601String(),
@@ -66,7 +72,7 @@ class User extends Equatable {
       };
 
   @override
-  List<Object?> get props => [id, email, status, roles];
+  List<Object?> get props => [id, email, status, pilotApproved, roles];
 }
 
 /// Role definition.

@@ -43,7 +43,13 @@ void main() {
   Future<User> promoteAdmin(User u) async {
     await users.assignRole(u.id, 'ADMIN');
     final roles = await users.getRoleNames(u.id);
-    return u.copyWith(roles: roles);
+
+    final administrator = u.copyWith(
+      status: UserStatus.active,
+      pilotApproved: true,
+      roles: roles,
+    );
+    return administrator;
   }
 
   test('TRADER cannot list users or audit', () async {
@@ -51,6 +57,42 @@ void main() {
     expect(() => admin.listUsers(caller: trader), throwsA(isA<AppException>()));
     expect(() => admin.listAuditEvents(caller: trader),
         throwsA(isA<AppException>()));
+  });
+
+  test('ADMIN approval activates a pending trader who can then log in',
+      () async {
+    final administrator = await promoteAdmin(
+      await registerTrader('approval-admin@example.com'),
+    );
+    final pending = await registerTrader('approval-trader@example.com');
+
+    expect(pending.status, UserStatus.pending);
+    expect(pending.pilotApproved, isFalse);
+    expect(
+      () => auth.login(
+        email: pending.email,
+        password: 'securePass123!',
+      ),
+      throwsA(isA<AppException>().having((e) => e.statusCode, 'status', 403)),
+    );
+
+    await admin.setPilotApproval(
+      caller: administrator,
+      targetUserId: pending.id,
+      approved: true,
+    );
+
+    final approved = await users.findById(pending.id);
+    expect(approved?.status, UserStatus.active);
+    expect(approved?.pilotApproved, isTrue);
+
+    final session = await auth.login(
+      email: pending.email,
+      password: 'securePass123!',
+    );
+    expect(session.accessToken, isNotEmpty);
+    expect(session.refreshToken, isNotEmpty);
+    expect(session.user.id, pending.id);
   });
 
   test('ADMIN can list users and audit events', () async {

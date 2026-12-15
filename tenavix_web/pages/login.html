@@ -25,7 +25,7 @@
         <label for="email">Email</label>
         <input id="email" name="email" type="email" autocomplete="username" required />
         <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required minlength="8" />
+        <input id="password" name="password" type="password" autocomplete="current-password" required minlength="10" />
         <button class="btn btn-primary" type="submit" style="width:100%">Log in</button>
       </form>
       <p class="muted" style="margin-top:1rem;margin-bottom:0">
@@ -51,8 +51,8 @@
       err.classList.remove('visible');
       const email = form.email.value.trim();
       const password = form.password.value;
-      if (!email || password.length < 8) {
-        err.textContent = 'Enter a valid email and password (min 8 characters).';
+      if (!email || password.length < 10) {
+        err.textContent = 'Enter a valid email and password (min 10 characters).';
         err.classList.add('visible');
         return;
       }

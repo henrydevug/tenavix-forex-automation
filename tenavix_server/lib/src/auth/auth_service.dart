@@ -5,7 +5,14 @@ import '../audit/audit_service.dart';
 import 'password_hasher.dart';
 import 'token_service.dart';
 
-/// Result of a successful authentication.
+/// Registration result (no session until admin approves + user logs in).
+class RegisterResult {
+  final User user;
+
+  RegisterResult({required this.user});
+}
+
+/// Result of a successful authentication (login / refresh).
 class AuthResult {
   final User user;
   final String accessToken;
@@ -20,7 +27,7 @@ class AuthResult {
   });
 }
 
-/// Abstraction for user persistence (implemented by Postgres or in-memory for tests).
+/// Abstraction for user persistence (Postgres or in-memory for tests).
 abstract class UserRepository {
   Future<User?> findByEmail(String email);
   Future<User?> findById(String id);
@@ -63,8 +70,9 @@ class AuthService {
     required this.audit,
   });
 
-  /// Register a new trader (default role: TRADER).
-  Future<AuthResult> register({
+  /// Register a new trader as pending (default role: TRADER).
+  /// No tokens until an admin approves and the user logs in.
+  Future<RegisterResult> register({
     required String email,
     required String password,
     String? fullName,
@@ -90,7 +98,7 @@ class AuthService {
       email: normalizedEmail,
       passwordHash: passwordHasher.hash(password),
       fullName: fullName?.trim(),
-      status: UserStatus.active,
+      status: UserStatus.pending,
       createdAt: now,
       updatedAt: now,
       roles: const [],
@@ -107,11 +115,12 @@ class AuthService {
       resourceType: 'user',
       resourceId: withRoles.id,
       outcome: AuditOutcome.success,
+      details: {'status': 'pending'},
       ipAddress: ipAddress,
       userAgent: userAgent,
     );
 
-    return _issueTokens(withRoles, ipAddress: ipAddress, userAgent: userAgent);
+    return RegisterResult(user: withRoles);
   }
 
   /// Authenticate with email + password.
@@ -146,6 +155,13 @@ class AuthService {
       throw const AppException(
         code: ErrorCodes.forbidden,
         message: 'Account is suspended',
+        statusCode: 403,
+      );
+    }
+    if (user.status == UserStatus.pending || !user.pilotApproved) {
+      throw const AppException(
+        code: ErrorCodes.forbidden,
+        message: 'Account is pending approval',
         statusCode: 403,
       );
     }
@@ -192,9 +208,8 @@ class AuthService {
       );
     }
 
-    // Rotate: revoke old, issue new
     final user = await users.findById(record.userId);
-    if (user == null || !user.isActive) {
+    if (user == null || !user.isActive || !user.pilotApproved) {
       await refreshTokens.revoke(record.id);
       throw const AppException(
         code: ErrorCodes.unauthorized,
@@ -211,7 +226,6 @@ class AuthService {
     final newHash = tokenService.hashRefreshToken(newRefreshValue);
     final expiresAt = DateTime.now().toUtc().add(tokenService.refreshTokenTtl);
 
-    // Insert new token first so FK on replaced_by_token_id is satisfied.
     await refreshTokens.save(RefreshTokenRecord(
       id: newRefreshId,
       userId: withRoles.id,
