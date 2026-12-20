@@ -95,7 +95,7 @@ class TenavixApi {
         email: body['email'] as String? ?? '',
         password: body['password'] as String? ?? '',
         fullName: body['fullName'] as String?,
-        ipAddress: req.headers['x-forwarded-for'],
+        ipAddress: _clientIp(req),
         userAgent: req.headers['user-agent'],
       );
 
@@ -122,7 +122,7 @@ class TenavixApi {
       final result = await auth.login(
         email: body['email'] as String? ?? '',
         password: body['password'] as String? ?? '',
-        ipAddress: req.headers['x-forwarded-for'],
+        ipAddress: _clientIp(req),
         userAgent: req.headers['user-agent'],
       );
 
@@ -147,7 +147,7 @@ class TenavixApi {
 
       final result = await auth.refresh(
         refreshToken: body['refreshToken'] as String? ?? '',
-        ipAddress: req.headers['x-forwarded-for'],
+        ipAddress: _clientIp(req),
         userAgent: req.headers['user-agent'],
       );
 
